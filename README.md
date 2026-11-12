@@ -38,16 +38,17 @@ IA y Mercado Pago tienen código de integración, pero NO están activados ni pr
 
 Mercado Pago ya reserva stock al crear el pedido (`inventory.held`, vence a los 20 minutos si no se paga), descuenta stock una sola vez al aprobarse el pago (protegido contra pagos duplicados o notificaciones repetidas) y expone `POST /api/mp/webhook` para la confirmación asíncrona. Falta: configurar esa URL como webhook en el panel de Mercado Pago, completar `MP_WEBHOOK_SECRET` con el secreto que da ese panel (si no se configura, el webhook igual funciona porque siempre vuelve a consultar el pago por ID a la API de MP, pero sin validar la firma) y probar el circuito completo con credenciales de prueba reales.
 
+El límite de 3 ambientaciones diarias ahora se controla por cookie de sesión **y** por IP del cliente (`CF-Connecting-IP`, que Cloudflare asigna y no puede falsificar el navegador): borrar las cookies ya no permite saltarse el límite. Falta: probar la generación real con una clave de OpenAI (los modelos GPT Image requieren verificación de organización habilitada en la cuenta).
+
 Crear `.env.local` a partir de `.env.example` y configurar los secretos solo en el servidor. Nunca publicarlos en el navegador ni subirlos al repositorio. `COMMERCE_LIVE=false` mantiene el modo de prueba. Revisar requisitos actuales del proveedor antes de habilitar servicios.
 
 Los precios, stock, envíos y medidas del catálogo son de ejemplo. Las dimensiones, peso, especificaciones eléctricas y documentos definitivos están pendientes. No inventar certificaciones ni reseñas.
 
 ## Antes de vender
-- Probar generación real con foto de ambiente y referencia correcta del producto, errores y límites de uso.
+- Probar generación real con foto de ambiente y referencia correcta del producto, errores y límites de uso (requiere `OPENAI_API_KEY` con verificación de organización habilitada para usar modelos GPT Image).
 - Probar Mercado Pago en sandbox de punta a punta con credenciales de prueba reales: crear pedido, pagar con tarjetas de prueba (aprobada, rechazada, pendiente) y confirmar que el webhook y `GET /api/order/:id` reconcilian el estado.
 - Configurar la URL del webhook (`/api/mp/webhook`) en el panel de Mercado Pago y cargar `MP_WEBHOOK_SECRET` para validar la firma de las notificaciones.
 - Revisar autenticación de administración, límites de carga y de generación, privacidad, almacenamiento y datos comerciales.
-- El límite actual de IA usa una cookie de sesión; no es una protección robusta contra abuso.
 - Cambiar el Excel por datos comerciales confirmados. Para actualizar una base ya inicializada, importar desde `/admin.html`; editar el archivo solo cambia la semilla para nuevas bases.
 
 ## Criterio de diseño aprobado

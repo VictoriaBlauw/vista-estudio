@@ -15,6 +15,13 @@
       "when": 1794231576014,
       "tag": "0001_smiling_blue_marvel",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1794514062936,
+      "tag": "0002_slimy_luke_cage",
+      "breakpoints": true
     }
   ]
 }

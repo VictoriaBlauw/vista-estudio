@@ -1,0 +1,1 @@
+ALTER TABLE `attempts` ADD `ip` text DEFAULT '' NOT NULL;

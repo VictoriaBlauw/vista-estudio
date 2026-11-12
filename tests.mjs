@@ -33,3 +33,13 @@ await order([{sku:'DOB-60',quantity:1}]);
 assert.equal(db.prepare('SELECT status FROM orders WHERE id=?').get(expiringBody.id).status,'expired');
 assert.deepEqual({...db.prepare('SELECT stock,held FROM inventory WHERE sku=?').get('MES-45')},{stock:1,held:0});
 console.log('PASS: an abandoned reservation is swept and its stock released on the next order attempt.');
+
+const envAi={...envLive,OPENAI_API_KEY:'sk-test'};const realFetch2=globalThis.fetch;globalThis.fetch=async(url)=>String(url).startsWith('https://api.openai.com/')?new Response(JSON.stringify({data:[{b64_json:'abc'}]}),{status:200}):realFetch2(url);
+const visReq=(session,ip)=>{const f=new FormData();f.set('sku','CIR-60');f.set('consent','yes');f.set('placement','');f.set('photo',new Blob([new Uint8Array([1,2,3])],{type:'image/jpeg'}),'room.jpg');const headers={origin,cookie:`vista_session=${session}`};if(ip)headers['cf-connecting-ip']=ip;return new Request(origin+'/api/visualize',{method:'POST',headers,body:f})};
+const sessionA='11111111-1111-1111-1111-111111111111',sessionB='22222222-2222-2222-2222-222222222222',sessionC='33333333-3333-3333-3333-333333333333',ipX='203.0.113.9';
+for(let i=0;i<3;i++)assert.equal((await handle(visReq(sessionA,ipX),envAi)).status,200);
+assert.equal((await handle(visReq(sessionA,ipX),envAi)).status,429);
+assert.equal((await handle(visReq(sessionB,ipX),envAi)).status,429,'clearing the session cookie must not reset the per-IP daily limit');
+assert.equal((await handle(visReq(sessionC,'198.51.100.7'),envAi)).status,200);
+globalThis.fetch=realFetch2;
+console.log('PASS: the daily AI visualization limit also tracks client IP, so clearing cookies cannot bypass it.');
