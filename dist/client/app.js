@@ -7,7 +7,7 @@ async function api(url,options={}){const r=await fetch(url,options);let d;try{d=
 const post=(url,data)=>api(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
 function open(id){$(id).showModal();document.body.style.overflow='hidden'}for(const d of document.querySelectorAll('dialog')){d.querySelector('.close').onclick=()=>d.close();d.addEventListener('close',()=>{if(!document.querySelector('dialog[open]'))document.body.style.overflow=''})}
 function persist(){sessionStorage.setItem('vista-bag',JSON.stringify(basket));$('#bag-count').textContent=basket.reduce((n,i)=>n+i.quantity,0);orderId=null}
-function productDetail(id){const variants=catalog.products.filter(p=>p.product===id);if(!variants.length)return;selected=variants[0];const isLaunch=LAUNCH.includes(id);$('#detail-title').textContent=selected.title;$('#detail-description').textContent=selected.description;$('#detail-img').src='assets/'+selected.image;$('#detail-img').alt=selected.title;$('#detail').classList.toggle('led-detail',id.endsWith('-led'));$('#detail-caption').textContent=isLaunch?'COLECCIÓN DE LANZAMIENTO':'PRÓXIMAMENTE';$('#variant').innerHTML=variants.map(p=>`<option value="${escape(p.sku)}">${escape(p.variant)}${p.stock===0?' · Agotado':''}</option>`).join('');$('#care').textContent='Vidrio y espejo. Usá un paño suave. Consultá las indicaciones específicas de la pieza antes de instalarla.';$('#open-room').hidden=!cutouts[id];updateVariant();selectInfoTab(0);document.querySelectorAll('.info-accordions details').forEach(d=>d.open=false);open('#detail')}
+function productDetail(id){const variants=catalog.products.filter(p=>p.product===id);if(!variants.length)return;selected=variants[0];const isLaunch=LAUNCH.includes(id);$('#detail-title').textContent=selected.title;$('#detail-description').textContent=selected.description;$('#detail-img').src='assets/'+selected.image;$('#detail-img').alt=selected.title;$('#detail').classList.toggle('led-detail',id.endsWith('-led'));$('#detail-caption').textContent=isLaunch?'COLECCIÓN DE LANZAMIENTO':'PRÓXIMAMENTE';$('#variant').innerHTML=variants.map(p=>`<option value="${escape(p.sku)}">${escape(p.variant)}${p.stock===0?' · Agotado':''}</option>`).join('');$('#care').textContent='Vidrio y espejo. Usá un paño suave. Consultá las indicaciones específicas de la pieza antes de instalarla.';$('#open-room').hidden=!cutouts[id];updateVariant();selectInfoTab(0);document.querySelectorAll('.info-accordions details').forEach(d=>d.open=false);resetReviewForm();loadReviews(id);open('#detail')}
 function updateVariant(){selected=catalog.products.find(p=>p.sku===$('#variant').value);$('#detail-price').textContent=money(selected.price);$('#detail-img').src='assets/'+selected.image;$('#detail-img').alt=selected.title;$('#add-bag').disabled=!selected.stock;$('#add-bag').textContent=!selected.stock?'Agotado':LAUNCH.includes(selected.product)?'Agregar al carrito':'Reservar';renderProductInfo()}$('#variant').onchange=updateVariant;
 function navigateDetail(dir){const groups=[...new Set(catalog.products.map(p=>p.product))];const idx=groups.indexOf(selected.product);productDetail(groups[(idx+dir+groups.length)%groups.length])}
 $('#detail-prev').onclick=()=>navigateDetail(-1);$('#detail-next').onclick=()=>navigateDetail(1);
@@ -58,3 +58,39 @@ function renderProductInfo(){
 const infoTabs=[...document.querySelectorAll('.product-tabs [role=tab]')];
 function selectInfoTab(index,focus=false){infoTabs.forEach((tab,i)=>{tab.setAttribute('aria-selected',String(i===index));tab.tabIndex=i===index?0:-1;document.getElementById(tab.getAttribute('aria-controls')).hidden=i!==index});if(focus)infoTabs[index].focus()}
 infoTabs.forEach((tab,i)=>{tab.onclick=()=>selectInfoTab(i);tab.onkeydown=e=>{let next;if(e.key==='ArrowRight')next=(i+1)%infoTabs.length;else if(e.key==='ArrowLeft')next=(i+infoTabs.length-1)%infoTabs.length;else if(e.key==='Home')next=0;else if(e.key==='End')next=infoTabs.length-1;if(next!==undefined){e.preventDefault();selectInfoTab(next,true)}}});
+
+let reviewRating=0;
+async function loadReviews(product){
+  try{const r=await fetch('/api/reviews?product='+encodeURIComponent(product));const data=await r.json();renderReviews(data.reviews||[])}catch{renderReviews([])}
+}
+function renderReviews(list){
+  const el=$('#reviews-list');
+  if(!list.length){el.innerHTML='<div class="reviews-empty"><span>Sin valoraciones todavía</span><p>Las opiniones aparecerán acá cuando estén disponibles.</p></div>';return}
+  el.innerHTML=list.map(r=>`<div class="review"><div class="review-head"><strong>${escape(r.name)}</strong><span class="review-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</span></div><p>${escape(r.body)}</p>${r.images.length?`<div class="review-photos">${r.images.map(src=>`<img src="${escape(src)}" alt="Foto de ${escape(r.name)}" loading="lazy">`).join('')}</div>`:''}</div>`).join('');
+}
+function setReviewRating(n){reviewRating=n;document.querySelectorAll('#review-stars button').forEach((b,i)=>b.classList.toggle('filled',i<n))}
+document.querySelectorAll('#review-stars button').forEach((b,i)=>b.onclick=()=>setReviewRating(i+1));
+function resetReviewForm(){$('#review-form').hidden=true;$('#review-name').value='';$('#review-body').value='';$('#review-images').value='';$('#review-status').textContent='';setReviewRating(0)}
+$('#review-open').onclick=()=>{$('#review-form').hidden=false;$('#review-name').focus()};
+$('#review-cancel').onclick=resetReviewForm;
+function fileToBase64(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(file)})}
+$('#review-form').onsubmit=async e=>{
+  e.preventDefault();
+  const status=$('#review-status');
+  const name=$('#review-name').value.trim();
+  const body=$('#review-body').value.trim();
+  if(!name||!body||!reviewRating){status.textContent='Completá tu nombre, puntaje y reseña.';return}
+  const files=[...$('#review-images').files].slice(0,2);
+  for(const f of files)if(f.size>2*1024*1024){status.textContent='Cada foto debe pesar menos de 2 MB.';return}
+  const submitBtn=$('#review-form button[type=submit]');submitBtn.disabled=true;status.textContent='Publicando…';
+  try{
+    const images=await Promise.all(files.map(async f=>({type:f.type,data:await fileToBase64(f)})));
+    const r=await fetch('/api/reviews',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({product:selected.product,name,rating:reviewRating,body,images})});
+    const d=await r.json();
+    if(!r.ok)throw Error(d.error);
+    resetReviewForm();
+    toast('Gracias por tu reseña.');
+    loadReviews(selected.product);
+  }catch(err){status.textContent=err.message||'No pudimos publicar la reseña.'}
+  finally{submitBtn.disabled=false}
+};

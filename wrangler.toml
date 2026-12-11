@@ -19,5 +19,9 @@ database_name = "vista-estudio"
 database_id = "8d8b6cee-6753-45a4-8609-d12eee55d222"
 migrations_dir = "drizzle"
 
+[[r2_buckets]]
+binding = "REVIEW_IMAGES"
+bucket_name = "vista-estudio-reviews"
+
 [vars]
 COMMERCE_LIVE = "false"
