@@ -2,6 +2,13 @@ name = "vista-estudio"
 main = "dist/server/index.js"
 compatibility_date = "2024-09-23"
 
+workers_dev = true
+
+routes = [
+  { pattern = "hechoporvista.com", custom_domain = true },
+  { pattern = "www.hechoporvista.com", custom_domain = true }
+]
+
 [assets]
 directory = "dist/client"
 binding = "ASSETS"
@@ -9,7 +16,8 @@ binding = "ASSETS"
 [[d1_databases]]
 binding = "DB"
 database_name = "vista-estudio"
-database_id = "PENDIENTE-reemplazar-tras-crear-la-base-D1"
+database_id = "8d8b6cee-6753-45a4-8609-d12eee55d222"
+migrations_dir = "drizzle"
 
 [vars]
 COMMERCE_LIVE = "false"
