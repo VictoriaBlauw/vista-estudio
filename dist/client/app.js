@@ -45,7 +45,7 @@ function renderProductInfo(){
  $('#info-name').textContent=selected.title;
  $('#info-overview').textContent=selected.description;
  $('#info-description').textContent=selected.description;
- $('#info-effect').textContent=selected.product==='convexo-led'?'Umbral combina un reflejo panorámico con un halo de luz que acompaña la forma del espejo.':selected.product==='concavo-led'?'Eclipse invita a descubrir cómo cambia el reflejo al acercarte o alejarte. La luz acompaña esa nueva percepción.':'Una pieza de vidrio para sumar una nueva mirada a tu espacio.';
+ $('#info-effect').textContent=selected.product==='convexo-led'?'Eclipse combina un reflejo panorámico con un halo de luz que acompaña la forma del espejo.':selected.product==='concavo-led'?'Umbral invita a descubrir cómo cambia el reflejo al acercarte o alejarte. La luz acompaña esa nueva percepción.':'Una pieza de vidrio para sumar una nueva mirada a tu espacio.';
  $('#info-use').textContent=led?'Espejo decorativo con luz LED. El reflejo cambia con la curvatura y la posición desde la que lo mirás.':'Revisá la versión seleccionada y las medidas definitivas para elegir el lugar de tu pieza.';
  $('#care').textContent='Usá un paño suave y evitá materiales abrasivos. Las indicaciones específicas de limpieza y cuidado se incluirán en la ficha técnica de cada modelo.';
  $('#info-electrical').textContent=led?'Tensión, potencia y protección eléctrica: a confirmar en la ficha técnica definitiva.':'';
